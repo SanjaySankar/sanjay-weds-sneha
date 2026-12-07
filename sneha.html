@@ -47,6 +47,11 @@ window.INVITE = {
   // Event text sits on top of the event picture: textTop = how far down it starts,
   // ink / soft / accent = text colours that suit that picture.
   events: [
+    { key: "dakshina",  name: "Dakshina",  date: "2026-12-10", time: "4:30 PM",
+      venue: "Bride's residence", area: "Thrissur",
+      map: "",
+      photo: "assets/dakshina.jpg", textTop: "16%", textWidth: "54%", stackTime: true, ink: "#1f4a3a", soft: "#6b6550", accent: "#b07a1e",
+      line: "Seeking the blessings of our elders" },
     { key: "sangeet",   name: "Sangeet",   date: "2026-12-10", time: "7:00 PM",
       venue: "Chakolas Palazzo",   area: "Thrissur",
       map: "https://maps.google.com/?q=Chakolas+Palazzo,+Thrissur",
@@ -135,6 +140,7 @@ h2{font-family:var(--display);font-weight:400;color:var(--green);text-align:cent
 .count{display:flex;justify-content:center;gap:22px;margin-top:28px;font-variant-numeric:tabular-nums}
 .count div{min-width:58px}
 .count b{display:block;font-family:var(--display);font-weight:400;font-size:2rem;color:var(--green);line-height:1}
+.count-for{margin:10px 0 0;font-style:italic;color:var(--ink-soft);font-size:.95rem}
 .count span{font-family:var(--display);font-size:.66rem;letter-spacing:.2em;color:var(--gold)}
 
 /* photo frames (all replaceable) */
@@ -175,6 +181,9 @@ h2{font-family:var(--display);font-weight:400;color:var(--green);text-align:cent
 .event-body{position:absolute;left:0;right:0;margin-inline:auto;top:var(--ev-top,8%);width:var(--ev-w,86%);text-align:center;display:flex;flex-direction:column;gap:4px;color:var(--ev-ink)}
 .event h3{font-family:var(--script);font-weight:400;color:var(--ev-ink);font-size:clamp(2.2rem,8vw,2.7rem);line-height:1.05;margin:0}
 .event .d{font-family:var(--display);letter-spacing:.16em;font-size:.74rem;color:var(--ev-accent);margin:2px 0 0}
+.event .d .tt{white-space:nowrap}
+.event .d.stack .tt{display:block}
+.event .d.stack .dot{display:none}
 .event .v{margin:4px 0 0;font-weight:500;font-size:1rem;color:var(--ev-ink)}
 .event .l{margin:0;color:var(--ev-soft);font-style:italic;font-size:.9rem;line-height:1.35}
 .event .acts{padding:14px 12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--gold)}
@@ -321,7 +330,8 @@ footer p{margin:0;color:var(--ink-soft);font-style:italic}
         <h1 class="names" id="heroNames"></h1>
         <p class="when" id="heroWhen"></p>
         <p class="where" id="heroWhere"></p>
-        <div class="count" id="count" aria-live="polite"></div>
+        <div class="count" id="count"></div>
+        <p class="count-for" id="countFor"></p>
       </div>
     </section>
   </div>
@@ -471,7 +481,7 @@ footer p{margin:0;color:var(--ink-soft);font-style:italic}
   $("intro").textContent = C.intro || "";
   document.title = `${n1} & ${n2}`;
 
-  const main = C.events.find(e => e.key === C.countdownTo) || events[0];
+  const main = events.find(e => e.key === C.countdownTo) || events[0];   // only events this guest is invited to
   const first = events[0], last = events[events.length - 1];
   const monthYear = fmt(main.date, { month: "long", year: "numeric" });
   $("coverDate").textContent = events.length > 1
@@ -506,19 +516,21 @@ footer p{margin:0;color:var(--ink-soft);font-style:italic}
     const d = Math.floor(s / 86400); s %= 86400;
     const h = Math.floor(s / 3600); s %= 3600;
     const m = Math.floor(s / 60);
-    $("count").innerHTML = [[d,"Days"],[h,"Hours"],[m,"Mins"]].map(([n,l]) => `<div><b>${n}</b><span>${l.toUpperCase()}</span></div>`).join("");
+    const sec = s % 60;
+    $("count").innerHTML = [[d,"Days"],[h,"Hours"],[m,"Mins"],[sec,"Secs"]].map(([n,l]) => `<div><b>${String(n).padStart(l === "Days" ? 1 : 2, "0")}</b><span>${l.toUpperCase()}</span></div>`).join("");
   }
-  tick(); setInterval(tick, 30000);
+  $("countFor").textContent = `until the ${main.name}${main.time ? " · " + main.time : ""}`;
+  tick(); setInterval(tick, 1000);
 
   /* Events */
-  $("eventList").style.setProperty("--n", events.length);
+  $("eventList").style.setProperty("--n", events.length === 4 ? 2 : Math.min(events.length, 3));   // 4 cards sit 2 x 2
   $("eventList").innerHTML = events.map(e => `
     <article class="event" id="ev-${esc(e.key)}" style="${e.textTop ? `--ev-top:${esc(e.textTop)};` : ""}${e.textWidth ? `--ev-w:${esc(e.textWidth)};` : ""}${e.ink ? `--ev-ink:${esc(e.ink)};` : ""}${e.soft ? `--ev-soft:${esc(e.soft)};` : ""}${e.accent ? `--ev-accent:${esc(e.accent)};` : ""}">
       <div class="art">
       <div class="frame" data-ev="${esc(e.key)}"></div>
       <div class="event-body">
         <h3>${esc(e.name)}</h3>
-        <p class="d">${fmt(e.date,{weekday:"short",day:"numeric",month:"short",year:"numeric"}).toUpperCase()}${e.time ? " · " + esc(e.time) : ""}</p>
+        <p class="d${e.stackTime ? " stack" : ""}">${fmt(e.date,{weekday:"short",day:"numeric",month:"short",year:"numeric"}).toUpperCase()}${e.time ? `<span class="tt"><span class="dot"> · </span>${esc(e.time)}</span>` : ""}</p>
         <p class="v">${esc(e.venue)}${e.area ? ", " + esc(e.area) : ""}</p>
         ${e.line ? `<p class="l">${esc(e.line)}</p>` : ""}
       </div>
@@ -602,8 +614,35 @@ footer p{margin:0;color:var(--ink-soft);font-style:italic}
   $("rAttend").innerHTML = opts.map(([v,t]) => `<option value="${esc(v)}"${v ? "" : " disabled selected"}>${esc(t)}</option>`).join("");
   if (C.rsvp.deadline) $("deadline").textContent = C.rsvp.deadline;
 
-  const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
-  const done = name => { $("rsvpForm").hidden = true; $("thanks").hidden = false; $("thanks").textContent = `Thank you, ${name}!`; };
+  const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }, del(k){ try { localStorage.removeItem(k); } catch {} } };
+  const R = C.rsvp;
+  const formReady = !!(R.formResponseUrl && R.entryName && R.entryGuests && R.entryAttending);
+  /* Google Form link with the guest's answers filled in: the fallback if sending fails */
+  const formLink = (name = "", guests = "", attending = "") => {
+    try {
+      const u = new URL(R.formResponseUrl.replace(/formResponse.*$/, "viewform"));
+      u.searchParams.set("usp", "pp_url");
+      if (name) u.searchParams.set(R.entryName, name);
+      if (guests) u.searchParams.set(R.entryGuests, guests);
+      if (attending) u.searchParams.set(R.entryAttending, attending);
+      return u.href;
+    } catch { return ""; }
+  };
+  const showProblem = (msg, link) => {
+    const d = $("deadline");
+    d.textContent = msg + " ";
+    if (link) { const a = document.createElement("a"); a.href = link; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Reply on Google Forms instead"; a.style.color = "var(--gold-hi)"; d.appendChild(a); }
+  };
+  const done = name => {
+    $("rsvpForm").hidden = true; $("thanks").hidden = false; $("thanks").textContent = `Thank you, ${name}!`;
+    if (!$("rsvpAgain")) {
+      const b = document.createElement("button"); b.type = "button"; b.id = "rsvpAgain"; b.className = "btn ghost";
+      b.style.cssText = "display:block;margin:14px auto 0;color:var(--gold-hi);border-color:var(--gold-hi)";
+      b.textContent = "Send another response";
+      b.addEventListener("click", () => { store.del("rsvp_name"); $("thanks").hidden = true; b.remove(); $("rsvpForm").hidden = false; $("rsvpForm").reset(); $("rName").focus(); });
+      $("thanks").after(b);
+    }
+  };
   if (store.get("rsvp_name")) done(store.get("rsvp_name"));
 
   $("rsvpForm").addEventListener("submit", async ev => {
@@ -611,21 +650,21 @@ footer p{margin:0;color:var(--ink-soft);font-style:italic}
     const name = $("rName").value.trim(), guests = $("rGuests").value, attending = $("rAttend").value;
     if (!name) { $("rName").focus(); return; }
     if (!attending) { $("rAttend").focus(); return; }
+    if (!formReady) { showProblem("RSVPs aren't set up yet.", ""); return; }   // never pretend it was sent
     const btn = $("rSubmit"); btn.disabled = true; btn.textContent = "Sending…";
-    const R = C.rsvp;
-    if (R.formResponseUrl && R.entryName && R.entryGuests && R.entryAttending) {
-      const body = new URLSearchParams();
-      if (R.entryName) body.append(R.entryName, name);
-      if (R.entryGuests) body.append(R.entryGuests, guests);
-      if (R.entryAttending) body.append(R.entryAttending, attending);
-      try {
-        await fetch(R.formResponseUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() });
-      } catch (e) {
-        btn.disabled = false; btn.textContent = "Send RSVP";
-        $("deadline").textContent = "That didn't go through. Check your connection and try again.";
-        return;
-      }
+    const body = new URLSearchParams();
+    body.append(R.entryName, name);
+    body.append(R.entryGuests, guests);
+    body.append(R.entryAttending, attending);
+    body.append("fvv", "1"); body.append("pageHistory", "0");
+    try {
+      await fetch(R.formResponseUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() });
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Send RSVP";
+      showProblem("That didn't go through.", formLink(name, guests, attending));
+      return;
     }
+    btn.disabled = false; btn.textContent = "Send RSVP";
     store.set("rsvp_name", name);
     done(name);
   });
